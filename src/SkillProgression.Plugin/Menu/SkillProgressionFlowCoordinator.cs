@@ -35,6 +35,7 @@ internal class SkillProgressionFlowCoordinator : FlowCoordinator
             _trainingViewController.AchievementsRequested = () => Open(_achievementsViewController, "Achievements");
             _exploreViewController.SoloRequested = OpenSolo;
             _trainingViewController.SoloRequested = OpenSolo;
+            _selection.LeaderboardReady += ShowLeaderboard;
         }
 
         if (addedToHierarchy)
@@ -47,9 +48,24 @@ internal class SkillProgressionFlowCoordinator : FlowCoordinator
             _gameplaySetupViewController.Setup(
                 showModifiers: true, showEnvironmentOverrideSettings: true, showColorSchemesSettings: true,
                 showMultiplayer: false, PlayerSettingsPanelController.PlayerSettingsPanelLayout.Singleplayer);
+            // The leaderboard goes on the right only once it has a map (MapSelection.LeaderboardReady): shown without
+            // one, BeatLeader throws on the empty key. Returning with a map selected sets it again right away.
+            _leaderboardShown = true; // ProvideInitialViewControllers places it below, not LeaderboardReady
+            _selection.RefreshLeaderboard();
             ProvideInitialViewControllers(_trainingViewController, leftScreenViewController: _gameplaySetupViewController,
-                rightScreenViewController: _selection.Leaderboard);
+                rightScreenViewController: _selection.HasLeaderboard ? _selection.Leaderboard : null);
+            _leaderboardShown = _selection.HasLeaderboard;
         }
+    }
+
+    private bool _leaderboardShown;
+
+    /// <summary>First map selected since the plugin opened: its leaderboard appears on the right screen.</summary>
+    private void ShowLeaderboard()
+    {
+        if (_leaderboardShown || !isActivated) return;
+        _leaderboardShown = true;
+        SetRightScreenViewController(_selection.Leaderboard, ViewController.AnimationType.In);
     }
 
     private void OpenExplore() => Open(_exploreViewController, "Explore");

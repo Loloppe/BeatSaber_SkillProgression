@@ -27,6 +27,7 @@ internal sealed class MapSelection : IDisposable
     [Inject] private readonly PerceivedLoudnessPerLevelModel _loudness = null!;
     [Inject] private readonly BeatmapCharacteristicCollection _characteristics = null!;
     [Inject] private readonly MapDownloader _downloader = null!;
+    [Inject] private readonly BeatmapScannerBridge _scanner = null!;
 
     private CancellationTokenSource? _previewCts;
     /// <summary>The map whose preview is loading or playing, and its clip once playing.</summary>
@@ -42,16 +43,37 @@ internal sealed class MapSelection : IDisposable
     /// <summary>Right screen of the flow (replaces the style / platforms panel, user request 2026-12-20).</summary>
     public PlatformLeaderboardViewController Leaderboard => _leaderboard;
 
-    /// <summary>Selects a map: its leaderboard on the right, and its song preview when <paramref name="preview"/>.</summary>
+    /// <summary>
+    /// The leaderboard got a map (<c>SetData</c>): it can go on the right screen. Shown before that, BeatLeader reads an
+    /// empty key and throws (crash on opening the plugin, seen on 1.47.0).
+    /// </summary>
+    public event Action? LeaderboardReady;
+
+    /// <summary>The leaderboard has the selected map's key.</summary>
+    public bool HasLeaderboard { get; private set; }
+
+    /// <summary>
+    /// Selects a map: its leaderboard on the right, and its song preview when <paramref name="preview"/>. A click
+    /// (<paramref name="preview"/>) always sets the leaderboard again, like picking a difficulty in Solo, even when the
+    /// map was already selected (the first row is selected without a click).
+    /// </summary>
     public void Select(MapKey map, bool preview)
     {
-        if (!map.Equals(Current))
-        {
-            Current = map;
-            ShowLeaderboard(map);
-            Changed?.Invoke();
-        }
+        var changed = !map.Equals(Current);
+        Current = map;
+        if (changed || preview) ShowLeaderboard(map);
+        if (changed) Changed?.Invoke();
         if (preview && !IsPreviewing(map)) _ = PlayPreviewAsync(map);
+    }
+
+    /// <summary>
+    /// Back in the plugin: the game's leaderboard is shared with Solo and may show another map, so the selected one is
+    /// set again (nothing until a list selects a map).
+    /// </summary>
+    public void RefreshLeaderboard()
+    {
+        HasLeaderboard = false;
+        if (Current is { } map) ShowLeaderboard(map);
     }
 
     /// <summary>A list was (re)built: keeps the selection when the map is still listed, else selects its first map (no preview).</summary>
@@ -79,8 +101,19 @@ internal sealed class MapSelection : IDisposable
     {
         try
         {
-            if (Key(map) is { } key) _leaderboard.SetData(key);
-            else Plugin.Log.Warn($"No leaderboard key for {map}.");
+            if (Key(map, out var level) is not { } key)
+            {
+                Plugin.Log.Warn($"No leaderboard key for {map}.");
+                return;
+            }
+            _leaderboard.SetData(key);
+            // BeatmapScanner (if installed) analyses the difficulty like a Solo selection; it needs the map's files.
+            if (level != null) _scanner.Analyze(level, key);
+            if (!HasLeaderboard)
+            {
+                HasLeaderboard = true;
+                LeaderboardReady?.Invoke();
+            }
         }
         catch (Exception e)
         {
@@ -93,15 +126,20 @@ internal sealed class MapSelection : IDisposable
     /// The installed level's own key when the map is downloaded (SongCore's level id), else a custom-level key built
     /// from the hash: leaderboards only need the level id, characteristic and difficulty.
     /// </summary>
-    private BeatmapKey? Key(MapKey map)
+    private BeatmapKey? Key(MapKey map, out BeatmapLevel? installedLevel)
     {
+        installedLevel = null;
         var level = SongCore.Loader.GetLevelByHash(map.Hash);
         if (level != null)
         {
             var installed = level.GetBeatmapKeys().FirstOrDefault(k =>
                 string.Equals(k.beatmapCharacteristic.serializedName, map.Characteristic, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(k.difficulty.ToString(), map.Difficulty, StringComparison.OrdinalIgnoreCase));
-            if (installed != default) return installed;
+            if (installed != default)
+            {
+                installedLevel = level;
+                return installed;
+            }
         }
         var characteristic = _characteristics.GetBeatmapCharacteristicBySerializedName(map.Characteristic);
         if (characteristic == null || !Enum.TryParse<BeatmapDifficulty>(map.Difficulty, ignoreCase: true, out var difficulty)) return null;
