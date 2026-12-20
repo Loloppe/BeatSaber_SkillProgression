@@ -72,7 +72,7 @@ internal class GameplayTracker : IInitializable, ITickable, IDisposable
             var key = _setup.beatmapKey;
             var hash = SongCore.Collections.GetCustomLevelHash(key.levelId);
             if (!string.Equals(hash, handoff.Map.Hash, StringComparison.OrdinalIgnoreCase)
-                || !string.Equals(key.beatmapCharacteristic.serializedName, handoff.Map.Characteristic, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(key.characteristic.SerializedName(), handoff.Map.Characteristic, StringComparison.OrdinalIgnoreCase)
                 || !string.Equals(key.difficulty.ToString(), handoff.Map.Difficulty, StringComparison.OrdinalIgnoreCase)) return;
             _session.Begin(_setup.gameplayModifiers.noFailOn0Energy, fromSolo: true);
         }

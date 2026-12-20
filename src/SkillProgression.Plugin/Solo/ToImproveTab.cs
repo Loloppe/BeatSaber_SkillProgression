@@ -58,9 +58,9 @@ internal sealed class ToImproveTab : IInitializable
         var item = _items.FirstOrDefault(i => string.Equals(i.Map.Hash, hash, StringComparison.OrdinalIgnoreCase));
         if (item == null) return null;
         var key = level.GetBeatmapKeys().FirstOrDefault(k =>
-            string.Equals(k.beatmapCharacteristic.serializedName, item.Map.Characteristic, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(k.characteristic.SerializedName(), item.Map.Characteristic, StringComparison.OrdinalIgnoreCase) &&
             string.Equals(k.difficulty.ToString(), item.Map.Difficulty, StringComparison.OrdinalIgnoreCase));
-        return key.beatmapCharacteristic == null ? null : key;
+        return key.characteristic == null ? null : key;
     }
 
     /// <summary>The latest rebuild (completed when none is running).</summary>
@@ -108,6 +108,10 @@ internal sealed class ToImproveTab : IInitializable
         if (stream == null) throw new InvalidOperationException("Embedded icon to-improve.png is missing.");
         var bytes = new byte[stream.Length];
         _ = stream.Read(bytes, 0, bytes.Length);
-        return Utilities.LoadSpriteRaw(bytes, 100f);
+        var texture = new Texture2D(2, 2);
+        // ImageConversion.LoadImage via reflection: its Unity 6 overloads use ReadOnlySpan, which net48 can't compile against
+        var loadImage = Type.GetType("UnityEngine.ImageConversion, UnityEngine.ImageConversionModule")?.GetMethod("LoadImage", new[] { typeof(Texture2D), typeof(byte[]) });
+        if (loadImage == null || !(bool)loadImage.Invoke(null, new object[] { texture, bytes })) throw new InvalidOperationException("Embedded icon to-improve.png could not be decoded.");
+        return Utilities.LoadSpriteFromTexture(texture, 100f);
     }
 }

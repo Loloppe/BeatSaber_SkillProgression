@@ -41,12 +41,12 @@ internal sealed class ToSoloHandoff : IAffinity, IInitializable, IDisposable
     }
 
     /// <summary>A play of the handed-off map started from Solo (tracked since its game scene began): into the play log.</summary>
-    private void HandleLevelFinished(StandardLevelScenesTransitionSetupDataSO setup, LevelCompletionResults results)
+    private void HandleLevelFinished(StandardLevelScenesTransitionSetupData setup, LevelCompletionResults results)
     {
         if (!_session.Active || !_session.FromSolo || _session.Handoff is not { } handoff) return;
         try
         {
-            if (setup.gameMode != "Solo") return;
+            if (setup.gameMode != GameMode.Solo) return;
             _playLog.Append(LevelLauncher.ToRecord(setup, results, handoff.Map, handoff.TargetAccuracy, _session));
         }
         catch (Exception e)
@@ -64,21 +64,21 @@ internal sealed class ToSoloHandoff : IAffinity, IInitializable, IDisposable
     [AffinityPrefix]
     // Overloaded method: name the public overload's parameters (see ToImprovePatches.SelectRecommendedDifficulty).
     [AffinityPatch(typeof(StandardLevelDetailView), nameof(StandardLevelDetailView.SetContent), AffinityMethodType.Normal, null,
-        typeof(BeatmapLevel), typeof(BeatmapDifficultyMask), typeof(System.Collections.Generic.HashSet<BeatmapCharacteristicSO>),
-        typeof(BeatmapDifficulty), typeof(BeatmapCharacteristicSO), typeof(PlayerData))]
+        typeof(BeatmapLevel), typeof(BeatmapDifficultyMask), typeof(System.Collections.Generic.HashSet<BeatmapCharacteristic>),
+        typeof(BeatmapDifficulty), typeof(BeatmapCharacteristic?), typeof(PlayerData))]
     private void SelectHandoffDifficulty(BeatmapLevel level, ref BeatmapDifficulty defaultDifficulty,
-        ref BeatmapCharacteristicSO defaultBeatmapCharacteristic)
+        ref BeatmapCharacteristic? defaultBeatmapCharacteristic)
     {
         try
         {
             if (!_tab.SoloActive || _session.Handoff is not { } handoff) return;
             if (!string.Equals(SongCore.Collections.GetCustomLevelHash(level.levelID), handoff.Map.Hash, StringComparison.OrdinalIgnoreCase)) return;
             var key = level.GetBeatmapKeys().FirstOrDefault(k =>
-                string.Equals(k.beatmapCharacteristic.serializedName, handoff.Map.Characteristic, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(k.characteristic.SerializedName(), handoff.Map.Characteristic, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(k.difficulty.ToString(), handoff.Map.Difficulty, StringComparison.OrdinalIgnoreCase));
             if (key == default) return;
             defaultDifficulty = key.difficulty;
-            defaultBeatmapCharacteristic = key.beatmapCharacteristic;
+            defaultBeatmapCharacteristic = key.characteristic;
         }
         catch (Exception e)
         {

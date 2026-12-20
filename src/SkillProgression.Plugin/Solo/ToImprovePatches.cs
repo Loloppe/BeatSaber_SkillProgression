@@ -139,10 +139,10 @@ internal sealed class ToImprovePatches : IAffinity, IInitializable, IDisposable
     // SetContent is overloaded (a private parameterless one too): name the public overload's parameters, or the patch
     // fails as ambiguous and SiraUtil's Affinity kernel can't start (breaks the whole menu; seen in-game 2026-11-11).
     [AffinityPatch(typeof(StandardLevelDetailView), nameof(StandardLevelDetailView.SetContent), AffinityMethodType.Normal, null,
-        typeof(BeatmapLevel), typeof(BeatmapDifficultyMask), typeof(System.Collections.Generic.HashSet<BeatmapCharacteristicSO>),
-        typeof(BeatmapDifficulty), typeof(BeatmapCharacteristicSO), typeof(PlayerData))]
+        typeof(BeatmapLevel), typeof(BeatmapDifficultyMask), typeof(System.Collections.Generic.HashSet<BeatmapCharacteristic>),
+        typeof(BeatmapDifficulty), typeof(BeatmapCharacteristic?), typeof(PlayerData))]
     private void SelectRecommendedDifficulty(BeatmapLevel level, ref BeatmapDifficulty defaultDifficulty,
-        ref BeatmapCharacteristicSO defaultBeatmapCharacteristic)
+        ref BeatmapCharacteristic? defaultBeatmapCharacteristic)
     {
         try
         {
@@ -151,7 +151,7 @@ internal sealed class ToImprovePatches : IAffinity, IInitializable, IDisposable
                 || filtering._selectLevelCategoryViewController.selectedLevelCategory != ToImproveTab.Category) return;
             if (_tab.RecommendedKey(level) is not { } key) return;
             defaultDifficulty = key.difficulty;
-            defaultBeatmapCharacteristic = key.beatmapCharacteristic;
+            defaultBeatmapCharacteristic = key.characteristic;
         }
         catch (Exception e)
         {
@@ -196,8 +196,8 @@ internal sealed class ToImprovePatches : IAffinity, IInitializable, IDisposable
             var hash = SongCore.Collections.GetCustomLevelHash(beatmapLevel.levelID);
             var max = ScoreModel.ComputeMaxMultipliedScoreForBeatmap(transformedBeatmapData);
             if (string.IsNullOrEmpty(hash) || max <= 0) return;
-            var map = new MapKey(hash, beatmapKey.beatmapCharacteristic.serializedName, beatmapKey.difficulty.ToString());
-            _service.AddSoloScore(new PlayEvidence(map, (double)levelCompletionResults.multipliedScore / max,
+            var map = new MapKey(hash, beatmapKey.characteristic.SerializedName(), beatmapKey.difficulty.ToString());
+            _service.AddSoloScore(new PlayEvidence(map, (double)levelCompletionResults.score.multiplied / max,
                 LevelLauncher.ModifierCodes(modifiers), DateTime.UtcNow, EvidenceSource.LocalSolo));
             _ = _tab.RebuildAsync(downloadMissing: true);
         }

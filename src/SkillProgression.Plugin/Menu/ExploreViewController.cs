@@ -154,7 +154,7 @@ internal class ExploreViewController : ViewController
                 return;
             }
             var key = first.level.GetBeatmapKeys().FirstOrDefault(k =>
-                string.Equals(k.beatmapCharacteristic.serializedName, first.item.Map.Characteristic, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(k.characteristic.SerializedName(), first.item.Map.Characteristic, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(k.difficulty.ToString(), first.item.Map.Difficulty, StringComparison.OrdinalIgnoreCase));
             _view.Status.Value = "";
             SoloRequested?.Invoke(ToImproveTab.Category, pack, first.level, key);

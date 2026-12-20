@@ -64,24 +64,22 @@ internal class LevelLauncher
 
         _session.Begin(_gameplaySetup.gameplayModifiers.noFailOn0Energy);
         _menuTransitionsHelper.StartStandardLevel(
-            gameMode: "Solo",
-            beatmapKey: key,
+            gameMode: GameMode.Solo,
+            beatmapKey: ref key,
             beatmapLevel: level,
             overrideEnvironmentSettings: _gameplaySetup.environmentOverrideSettings,
             playerOverrideColorScheme: colorSchemes.GetOverrideColorScheme(),
             playerOverrideLightshowColors: colorSchemes.ShouldOverrideLightshowColors(),
-            beatmapOverrideColorScheme: level.GetColorScheme(key.beatmapCharacteristic, key.difficulty),
             gameplayModifiers: _gameplaySetup.gameplayModifiers,
             playerSpecificSettings: _gameplaySetup.playerSettings,
             practiceSettings: null,
             environmentsListModel: _environmentsListModel,
-            backButtonText: "Skill Progression",
-            useTestNoteCutSoundEffects: false,
-            startPaused: false,
+            gameplayAdditionalInformation: new GameplayAdditionalInformation(backButtonText: "Skill Progression"),
             beforeSceneSwitchToGameplayCallback: null,
             afterSceneSwitchToGameplayCallback: null,
             levelFinishedCallback: HandleLevelFinished,
-            levelRestartedCallback: null);
+            levelRestartedCallback: null,
+            beatmapLevelData: null);
         return null;
     }
 
@@ -96,7 +94,7 @@ internal class LevelLauncher
             return "This map is not downloaded.";
         level = found;
         key = found.GetBeatmapKeys().FirstOrDefault(k =>
-            string.Equals(k.beatmapCharacteristic.serializedName, map.Characteristic, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(k.characteristic.SerializedName(), map.Characteristic, StringComparison.OrdinalIgnoreCase) &&
             string.Equals(k.difficulty.ToString(), map.Difficulty, StringComparison.OrdinalIgnoreCase));
         return key == default ? $"Difficulty {map.Characteristic} {map.Difficulty} not found in this map." : null;
     }
@@ -110,7 +108,7 @@ internal class LevelLauncher
         return requirements.Where(r => !string.IsNullOrWhiteSpace(r) && !installed.Contains(r)).Distinct().ToList();
     }
 
-    private void HandleLevelFinished(StandardLevelScenesTransitionSetupDataSO setup, LevelCompletionResults results)
+    private void HandleLevelFinished(StandardLevelScenesTransitionSetupData setup, LevelCompletionResults results)
     {
         PlayRecord? record = null;
         try
@@ -133,7 +131,7 @@ internal class LevelLauncher
     }
 
     /// <summary>A play log record (D-011) for a finished play of <paramref name="map"/>, tracked by <paramref name="session"/>.</summary>
-    internal static PlayRecord ToRecord(StandardLevelScenesTransitionSetupDataSO setup, LevelCompletionResults results,
+    internal static PlayRecord ToRecord(StandardLevelScenesTransitionSetupData setup, LevelCompletionResults results,
         MapKey map, double? target, PlaySession session)
     {
         var max = ScoreModel.ComputeMaxMultipliedScoreForBeatmap(setup.transformedBeatmapData);
@@ -152,11 +150,11 @@ internal class LevelLauncher
                     : results.levelEndStateType == LevelCompletionResults.LevelEndStateType.Failed ? PlayOutcome.Failed : PlayOutcome.Quit
             },
             Practice = setup.practiceSettings != null,
-            Accuracy = max > 0 ? (double)results.multipliedScore / max : 0,
-            MultipliedScore = results.multipliedScore,
-            ModifiedScore = results.modifiedScore,
+            Accuracy = max > 0 ? (double)results.score.multiplied / max : 0,
+            MultipliedScore = results.score.multiplied,
+            ModifiedScore = results.score.modified,
             MaxMultipliedScore = max,
-            Misses = results.missedCount,
+            Misses = results.missedCutsCount,
             BadCuts = results.badCutsCount,
             MaxCombo = results.maxCombo,
             FullCombo = results.fullCombo,
@@ -171,7 +169,7 @@ internal class LevelLauncher
     }
 
     /// <summary>Same local stats update as SoloFreePlayFlowCoordinator (1.40.8), which we bypass.</summary>
-    private void UpdateLocalStats(StandardLevelScenesTransitionSetupDataSO setup, LevelCompletionResults results)
+    private void UpdateLocalStats(StandardLevelScenesTransitionSetupData setup, LevelCompletionResults results)
     {
         if (setup.practiceSettings != null) return;
         if (results is SiraLevelCompletionResults sira && !sira.ShouldSubmitScores) return;

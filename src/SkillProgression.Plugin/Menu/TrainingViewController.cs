@@ -27,7 +27,7 @@ internal class TrainingViewController : ViewController
     [Inject] private readonly ProgressionService _service = null!;
     [Inject] private readonly LevelLauncher _launcher = null!;
     [Inject] private readonly MapDownloader _downloader = null!;
-    [InjectOptional] private readonly IPlatformUserModel? _platformUserModel = null;
+    [InjectOptional] private readonly OculusStudios.Platform.Core.IPlatform? _platform = null;
     [Inject] private readonly MapSelection _selection = null!;
     [Inject] private readonly ToSoloHandoff _handoff = null!;
     private LiveRowData? _liveData;
@@ -88,8 +88,8 @@ internal class TrainingViewController : ViewController
         {
             _view.Screen.Value = TrainingScreen.Loading;
             _view.Message.Value = "Loading your profile";
-            if (_playerId == null && _platformUserModel != null)
-                _playerId = (await _platformUserModel.GetUserInfo(CancellationToken.None))?.platformUserId;
+            if (_playerId == null && _platform?.user != null && _platform.user.userId != 0)
+                _playerId = _platform.user.userId.ToString();
             if (string.IsNullOrEmpty(_playerId))
             {
                 ShowError("Could not identify your account.");

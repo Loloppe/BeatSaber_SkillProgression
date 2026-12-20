@@ -5,15 +5,15 @@
   "author": "SkillProgression",
   "version": "1.0.0",
   "description": "Data-driven skill progression for Beat Saber, built on BeatLeader, ScoreSaber and AccSaber data.",
-  "gameVersion": "1.40.8",
+  "gameVersion": "1.46.0",
   "icon": "SkillProgression.Plugin.Resources.icon.png",
   "dependsOn": {
-    "BSIPA": "^4.3.6",
-    "SiraUtil": "^3.2.1",
-    "BeatSaberMarkupLanguage": "^1.12.5",
-    "SongCore": "^3.15.2",
+    "BSIPA": "^4.3.0",
+    "SiraUtil": "^3.2.0",
+    "BeatSaberMarkupLanguage": "^1.12.0",
+    "SongCore": "^3.15.0",
     "Reactive": "^2.0.0",
-    "System.IO.Compression.FileSystem": "^4.7.3056"
+    "System.IO.Compression.FileSystem": "^4.7.0"
   },
   "loadAfter": [ "BeatLeader" ]
 }
