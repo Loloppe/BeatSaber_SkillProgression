@@ -18,6 +18,8 @@ internal class MenuInstaller : Installer
         Container.BindInterfacesAndSelfTo<ToSoloHandoff>().AsSingle();
         // Selected map: leaderboard on the right screen + song preview (D-075).
         Container.BindInterfacesAndSelfTo<MapSelection>().AsSingle();
+        // BeatmapScanner analysis of the selected map (reflection; no-op when it isn't installed).
+        Container.BindInterfacesAndSelfTo<BeatmapScannerBridge>().AsSingle();
         Container.Bind<TrainingViewController>().FromNewComponentAsViewController().AsSingle();
         Container.Bind<ExploreViewController>().FromNewComponentAsViewController().AsSingle();
         Container.Bind<AchievementsViewController>().FromNewComponentAsViewController().AsSingle();

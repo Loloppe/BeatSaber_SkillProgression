@@ -26,6 +26,7 @@ internal sealed class MapSelection : IDisposable
     [Inject] private readonly AudioClipAsyncLoader _audioLoader = null!;
     [Inject] private readonly PerceivedLoudnessPerLevelModel _loudness = null!;
     [Inject] private readonly MapDownloader _downloader = null!;
+    [Inject] private readonly BeatmapScannerBridge _scanner = null!;
 
     private CancellationTokenSource? _previewCts;
     /// <summary>The map whose preview is loading or playing, and its clip once playing.</summary>
@@ -99,12 +100,14 @@ internal sealed class MapSelection : IDisposable
     {
         try
         {
-            if (Key(map) is not { } key)
+            if (Key(map, out var level) is not { } key)
             {
                 Plugin.Log.Warn($"No leaderboard key for {map}.");
                 return;
             }
             _leaderboard.SetData(key);
+            // BeatmapScanner (if installed) analyses the difficulty like a Solo selection; it needs the map's files.
+            if (level != null) _scanner.Analyze(level, key);
             if (!HasLeaderboard)
             {
                 HasLeaderboard = true;
@@ -122,15 +125,20 @@ internal sealed class MapSelection : IDisposable
     /// The installed level's own key when the map is downloaded (SongCore's level id), else a custom-level key built
     /// from the hash: leaderboards only need the level id, characteristic and difficulty.
     /// </summary>
-    private BeatmapKey? Key(MapKey map)
+    private BeatmapKey? Key(MapKey map, out BeatmapLevel? installedLevel)
     {
+        installedLevel = null;
         var level = SongCore.Loader.GetLevelByHash(map.Hash);
         if (level != null)
         {
             var installed = level.GetBeatmapKeys().FirstOrDefault(k =>
                 string.Equals(k.characteristic.SerializedName(), map.Characteristic, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(k.difficulty.ToString(), map.Difficulty, StringComparison.OrdinalIgnoreCase));
-            if (installed != default) return installed;
+            if (installed != default)
+            {
+                installedLevel = level;
+                return installed;
+            }
         }
         if (!BeatmapCharacteristicExtensions.BeatmapCharacteristicFromSerializedName(map.Characteristic, out var c) || !Enum.TryParse<BeatmapDifficulty>(map.Difficulty, ignoreCase: true, out var difficulty)) return null;
         return new BeatmapKey($"custom_level_{map.Hash.ToUpperInvariant()}", GameplayType.BeatSaber, c, difficulty);
