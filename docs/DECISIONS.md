@@ -660,7 +660,7 @@ Format: ID — date — decision — rationale. Open questions listed below with
 - **D-067 — 2026-11-22 — "Reset skips" button (user request).** Training's bottom row gets "Reset skips" (between
   Start mode and Explore). It asks for confirmation on the Training confirmation screen, now shared with the start-mode
   change ("Bring back the N maps you skipped?"), then clears every skip (all styles and pools) and refreshes. With no
-  skips it only says so on the status line. Calibration picks are untouched. Before this the only way was editing
+  skips it only says so on the status line. Calibration picks are untouched. **Scoped by D-074** (only the ranked system + style shown). Before this the only way was editing
   `UserData/SkillProgression/state.json` (`"Skipped": []`, game closed).
 - **D-068 — 2026-11-22 — Starter maps fill upward when the easier side runs out (bug fix, refines D-040 / D-027).**
   Player report: fresh start, Midspeed, any ranked pool; one calibration map later Next up was empty. The first
@@ -724,6 +724,25 @@ Format: ID — date — decision — rationale. Open questions listed below with
   floor. `ExploreView.MaxRows` = 5 is passed to `ExploreAsync`; `Explorer.DefaultCount` stays 6 for the Solo
   "To improve" tab (D-049), which has room. Rejected: merging the mode tabs with the upload date slider and the counts
   with the range line (kept 6 maps, more layout changes).
+- **D-074 — 2026-12-20 — "Reset skips" only brings back the ranked system + style shown (user request; option
+  "save system+style", over matching by the map's ratings and per-style skips).** Each new skip records where it was made
+  (state.json `SkippedIn`: map → "Pool/Style" scopes, style = Training's shown focus path, so "ScoreSaber/SS Speed",
+  "AccSaber/True Acc", "AnyRanked/Midspeed"); a skip still applies everywhere (D-066 unchanged). Reset skips clears the
+  shown scope; a map also skipped in another scope just loses this one and stays skipped. Skips from before D-074 have no
+  scope: any reset brings them back. Confirmation and status lines name the scope ("... you skipped in Midspeed (Any
+  ranked)?"). No state version bump (new property, empty by default).
+- **D-075 — 2026-12-20 — Leaderboard on the right screen and song previews (user request).** The style mix + platforms
+  panel on the right is replaced (user: "replace the style/statistic UI") by the game's own
+  `PlatformLeaderboardViewController`, as in Solo: BeatLeader and ScoreSaber attach to it through LeaderboardCore, so
+  whichever is installed appears (vanilla leaderboard otherwise). It shows the **selected map**: clicking a row's map area
+  (cover + title) in Training or Explore selects it, highlights the row and plays its song preview; when a list is built,
+  the selection stays if the map is still listed, else the list's first map is selected without a preview. Preview:
+  installed maps like Solo's level list (level preview + per-level loudness), others BeatSaver's preview mp3 (API
+  `previewURL`, fallback `cfcdn.beatsaver.com/{hash}.mp3`). Leaving the plugin or opening Solo returns to the menu
+  music. `PlatformsView` / `PlatformsViewController` removed; the data behind them (`ProgressionService.GetPlatformStatsAsync`,
+  `Format.StyleMixLines` / `AccSaberTrackLines`, `TrainingSnapshot.ScoreSaberStyleMix`) is now unused and kept pending
+  the user's call. Claude choices: click = select + preview (hover still opens the card); auto-select the first row
+  without a preview (an empty leaderboard otherwise); maps not installed get a leaderboard key built from the hash.
 
 ## Domain knowledge from the user (authoritative)
 - **AccSaber** is purely accuracy, on easier maps — roughly 0–5★ BL equivalent. "True/Standard/Tech acc" are

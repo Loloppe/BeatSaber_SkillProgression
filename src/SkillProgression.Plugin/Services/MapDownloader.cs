@@ -23,6 +23,30 @@ internal sealed class MapDownloader
 
     public static bool IsDownloaded(string hash) => SongCore.Loader.GetLevelByHash(hash) != null;
 
+    /// <summary>
+    /// BeatSaver's song preview (mp3 excerpt) of a map version: the API's <c>previewURL</c> (verified 2026-12-20:
+    /// https://cfcdn.beatsaver.com/{hash}.mp3, audio/mpeg), else that URL when the lookup fails.
+    /// </summary>
+    public async Task<string> PreviewUrlAsync(string hash, CancellationToken ct = default)
+    {
+        var lower = hash.ToLowerInvariant();
+        try
+        {
+            using var response = await _http.GetAsync($"https://api.beatsaver.com/maps/hash/{lower}", ct);
+            if (response.IsSuccessStatusCode)
+            {
+                var meta = JObject.Parse(await response.Content.ReadAsStringAsync());
+                var url = meta["versions"]?.FirstOrDefault(v => string.Equals(v["hash"]?.Value<string>(), lower, StringComparison.OrdinalIgnoreCase))?["previewURL"]?.Value<string>();
+                if (!string.IsNullOrEmpty(url)) return url!;
+            }
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Plugin.Log.Debug($"BeatSaver preview lookup failed for {lower}: {e.Message}");
+        }
+        return $"https://cfcdn.beatsaver.com/{lower}.mp3";
+    }
+
     public async Task DownloadAsync(string hash, CancellationToken ct = default)
     {
         var failed = await DownloadAllAsync(new[] { (hash, "") }, null, ct);

@@ -37,6 +37,35 @@ public sealed class StateAndCacheTests : IDisposable
     }
 
     [Fact]
+    public void Reset_skips_only_brings_back_the_pool_and_style_shown_and_old_untagged_skips()
+    {
+        var bl = UserState.SkipScope(SkillProgression.Core.Model.MapPool.BeatLeader, "Midspeed");
+        var ss = UserState.SkipScope(SkillProgression.Core.Model.MapPool.ScoreSaber, "SS Midspeed");
+        MapKey a = new("a", "Standard", "Expert"), b = new("b", "Standard", "Expert"), both = new("c", "Standard", "Expert"), old = new("d", "Standard", "Expert");
+        var state = new UserState();
+        state.Skip(a, bl);
+        state.Skip(b, ss);
+        state.Skip(both, bl);
+        state.Skip(both, ss);
+        state.Skip(old); // before D-074: no scope
+
+        // Round trip: the scopes are saved.
+        var store = new UserStateStore(Path.Combine(_dir, "state.json"));
+        store.Save(state);
+        state = store.Load();
+
+        Assert.Equal(3, state.SkippedCount(bl)); // a, both, old
+        state.ResetSkips(bl);
+        // b was skipped in ScoreSaber only; "both" is still skipped there, so it stays skipped everywhere.
+        Assert.Equal(new HashSet<MapKey> { b, both }, state.SkippedKeys());
+        Assert.Equal(0, state.SkippedCount(bl));
+        Assert.Equal(2, state.SkippedCount(ss));
+        state.ResetSkips(ss);
+        Assert.Empty(state.Skipped);
+        Assert.Empty(state.SkippedIn);
+    }
+
+    [Fact]
     public void Map_pool_and_calibration_picks_round_trip()
     {
         var store = new UserStateStore(Path.Combine(_dir, "state.json"));

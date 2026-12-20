@@ -28,7 +28,7 @@ internal class ExploreViewController : ViewController
     [Inject] private readonly MapDownloader _downloader = null!;
     [Inject] private readonly ToImproveTab _toImprove = null!;
     [Inject] private readonly ToSoloHandoff _handoff = null!;
-    [Inject] private readonly PlatformsViewController _platforms = null!;
+    [Inject] private readonly MapSelection _selection = null!;
     private LiveRowData? _liveData;
     private LiveRowData _live => _liveData ??= new LiveRowData(_service);
 
@@ -48,12 +48,12 @@ internal class ExploreViewController : ViewController
         {
             _view = new ExploreView
             {
+                OnSelect = row => _selection.Select(row.Map, preview: true),
                 OnChanged = () => _ = LoadAsync(), OnNewList = NewList, OnPlay = row => Play(row, toSolo: false), OnToSolo = row => Play(row, toSolo: true), OnOpenInSolo = OpenInSolo,
                 OnPoolChanged = pool =>
                 {
                     _curated = pool == MapPool.Curated;
                     if (!_curated) _service.SetMapPool(pool);
-                    _platforms.ShowStyleMix(pool);
                     // AccSaber swaps the styles for its tracks and back (D-061); ScoreSaber measures the same style there (D-062).
                     var current = _view!.Style.Value;
                     _view.Select(pool == MapPool.AccSaber
@@ -67,12 +67,12 @@ internal class ExploreViewController : ViewController
             };
             _view.Use(transform);
             _view.WithRectExpand();
+            _selection.Changed += MarkSelected;
         }
 
         if (addedToHierarchy && _view != null)
         {
             _view.Pool.Value = _curated ? MapPool.Curated : _service.State.MapPool;
-            _platforms.ShowStyleMix(_view.Pool.Value);
             _view.SetUploadedSince(_service.State.UploadedSinceUtc);
             _view.Select(DefaultStyle(_view.Pool.Value));
             _ = LoadAsync();
@@ -110,6 +110,7 @@ internal class ExploreViewController : ViewController
             _view.Counts.Value = Format.ExploreCounts(counts, _view.Offset.Value, _view.Mode.Value);
             _view.Range.Value = Format.ExploreRange(_view.Style.Value, result);
             _view.Rows.Value = Rows(items);
+            _selection.Offer(items.Select(i => i.Map).ToList());
             _live.Load(items.Select(i => i.Map), () => RefreshRows(keepDownloading: true));
             _view.Status.Value = items.Count == 0
                 ? (_view.Mode.Value == ExploreMode.Improve ? "No scores to improve at this difficulty - try another one." : "No new maps at this difficulty - try another one.")
@@ -249,6 +250,13 @@ internal class ExploreViewController : ViewController
     {
         var pool = MapPools.Effective(_view!.Pool.Value, _view.Style.Value);
         return items.Select(i => Format.ExploreRow(_view.Style.Value, _view.Mode.Value, i, MapDownloader.IsDownloaded(i.Map.Hash),
-            _live.Context(i.Map, pool))).ToList();
+            _live.Context(i.Map, pool)) with { Selected = i.Map.Equals(_selection.Current) }).ToList();
+    }
+
+    /// <summary>The selected map changed (D-075): re-highlight the rows.</summary>
+    private void MarkSelected()
+    {
+        if (_view == null) return;
+        _view.Rows.Value = _view.Rows.Value.Select(r => r with { Selected = r.Map.Equals(_selection.Current) }).ToList();
     }
 }

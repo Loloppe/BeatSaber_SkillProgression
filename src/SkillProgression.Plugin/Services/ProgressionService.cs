@@ -200,21 +200,31 @@ internal sealed class ProgressionService
         return State.MapPool == MapPool.ScoreSaber && style.Length > 0 ? ScoreSaberStyles.Id(style) : style;
     }
 
-    public void Skip(MapKey map)
+    /// <summary>
+    /// The ranked system + the style Training shows (snapshot focus: SS / AccSaber ids included): where a skip is made
+    /// and what "Reset skips" clears (D-074).
+    /// </summary>
+    private string SkipScope(string focusPath) => UserState.SkipScope(State.MapPool, focusPath);
+
+    public void Skip(MapKey map, string focusPath)
     {
-        State.Skip(map);
+        State.Skip(map, SkipScope(focusPath));
         // Skipping the calibration map: drop the pick so the next refresh chooses another one at the same level.
         foreach (var c in State.Calibrations.Values)
             if (c.Picks.Count > 0 && c.Picks[c.Picks.Count - 1].Map == map.ToString()) c.Picks.RemoveAt(c.Picks.Count - 1);
         SaveState();
     }
 
-    public int SkippedCount => State.Skipped.Count;
+    /// <summary>Skips "Reset skips" would bring back for the ranked system + style shown (D-074).</summary>
+    public int SkippedCount(string focusPath) => State.SkippedCount(SkipScope(focusPath));
 
-    /// <summary>Every skipped map is recommended normally again (D-067; the UI asks for confirmation first).</summary>
-    public void ResetSkips()
+    /// <summary>
+    /// The maps skipped in the ranked system + style shown are recommended normally again (D-067, scoped by D-074; the
+    /// UI asks for confirmation first).
+    /// </summary>
+    public void ResetSkips(string focusPath)
     {
-        State.Skipped.Clear();
+        State.ResetSkips(SkipScope(focusPath));
         SaveState();
     }
 

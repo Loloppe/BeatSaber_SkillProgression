@@ -18,34 +18,43 @@ namespace SkillProgression.Plugin.UI;
 /// One map row (D-060): cover, song + mapper, and the goal line "Reach this acc | 98.70% (500pp) → 99.20% (530pp)".
 /// Everything else is on the hover card. Name is the plain song name (status lines); Title is rich text.
 /// </summary>
-internal sealed record MapRow(MapKey Map, string Name, string Title, string Line, string CoverUrl, string PlayText, MapCard Card);
+/// <param name="Selected">The map whose leaderboard is on the right screen (D-075); highlighted.</param>
+internal sealed record MapRow(MapKey Map, string Name, string Title, string Line, string CoverUrl, string PlayText, MapCard Card,
+    bool Selected = false);
 
 /// <summary>Hover card content (D-060). Empty strings hide nothing but render as blank lines, so Format fills each one.</summary>
 internal sealed record MapCard(string Title, string Subtitle, string Stars, string Pass, string Acc, string Tech, string Stats,
     string Values, string Notes);
 
-/// <summary>The map part of a row (cover + text), shared by Training's Next up and Explore. Hovering it opens the card.</summary>
+/// <summary>
+/// The map part of a row (cover + text), shared by Training's Next up and Explore. Hovering it opens the card; clicking
+/// it selects the map: leaderboard on the right and song preview (D-075).
+/// </summary>
 internal static class MapRowCell
 {
     public const float Height = 7f;
     private static readonly Color Dim = new(0.72f, 0.72f, 0.72f);
     private static readonly Color Hover = new(1f, 1f, 1f, 0.08f);
+    private static readonly Color Selected = new(0.6f, 0.85f, 1f, 0.16f);
+    private static readonly Color SelectedHover = new(0.6f, 0.85f, 1f, 0.22f);
     private static Material? _roundEdge;
 
     /// <summary>The game's rounded-corner UI material (as BeatLeader uses for covers); null falls back to square covers.</summary>
     private static Material? RoundEdge => _roundEdge ??= Resources.FindObjectsOfTypeAll<Material>().FirstOrDefault(m => m.name == "UINoGlowRoundEdge");
 
     [StateGen]
-    public static Background Build(CellContext<MapRow> cell, float width, MapCardOverlay card)
+    public static Background Build(CellContext<MapRow> cell, float width, MapCardOverlay card, Action<MapRow> onSelect)
     {
         Background area = null!;
+        var hovered = false;
+        Color Rest(MapRow row) => row.Selected ? Selected : Color.clear;
         return new Background
         {
             FlexItem = { Size = new() { x = width.pt, y = Height.pt } },
             FlexController = { AlignItems = Align.Center, Gap = 1.6f.pt, Padding = new() { left = 0.6f.pt, right = 0.6f.pt } },
             Sprite = BeatSaberResources.Sprites.background,
             PixelsPerUnit = 10f,
-            Color = Color.clear,
+            sColor = cell.Map(c => hovered ? (c.Item.Selected ? SelectedHover : Hover) : Rest(c.Item)),
             Children =
             {
                 new WebImage
@@ -72,14 +81,17 @@ internal static class MapRowCell
         }.Bind(ref area).WithPointerEvents(
             onEnter: h =>
             {
-                area.Color = Hover;
+                hovered = true;
+                area.Color = cell.Item.Selected ? SelectedHover : Hover;
                 card.Show(cell.Item.Card, (RectTransform)h.transform);
             },
             onLeave: _ =>
             {
-                area.Color = Color.clear;
+                hovered = false;
+                area.Color = Rest(cell.Item);
                 card.Hide();
-            });
+            },
+            onUp: _ => onSelect(cell.Item));
     }
 }
 

@@ -74,6 +74,8 @@ internal class ExploreView : ReactiveComponent
     public Action? OnNewList { get; set; }
     /// <summary>Fill the Solo menu's tab with this list (Improve or Never played) and open it (D-049).</summary>
     public Action? OnOpenInSolo { get; set; }
+    /// <summary>A row's map was clicked: leaderboard + song preview (D-075).</summary>
+    public Action<MapRow>? OnSelect { get; set; }
     public Action<MapRow>? OnPlay { get; set; }
     /// <summary>"To Solo" (D-057): play the row's map from the game's Solo menu.</summary>
     public Action<MapRow>? OnToSolo { get; set; }
@@ -172,7 +174,7 @@ internal class ExploreView : ReactiveComponent
                         FlexItem = { Size = new() { y = MapRowCell.Height.pt } },
                         Children =
                         {
-                            MapRowCell.Build(cell, 74f, _card),
+                            MapRowCell.Build(cell, 74f, _card, row => OnSelect?.Invoke(row)),
                             new BsPrimaryTextButton { sText = cell.Map(c => c.Item.PlayText), FlexItem = { Size = new() { x = 20.pt, y = 5.5f.pt } },
                                                       sInteractable = Busy.Map(b => !b), OnClick = () => OnPlay?.Invoke(cell.Item) },
                             new BsTextButton { Text = "To Solo", FlexItem = { Size = new() { x = 16.pt, y = 5.5f.pt } },

@@ -9,14 +9,15 @@ namespace SkillProgression.Plugin.Menu;
 /// <summary>
 /// Self-contained flow (D-006): presented over the main menu, so the main menu, the BSML mods panel and BeatLeader's
 /// noticeboard disappear. The left screen shows the game's own gameplay setup panel (modifiers, player options,
-/// environments, colors — user request), set up exactly like solo mode; the right screen shows live platform stats. The game's back arrow next to the title
+/// environments, colors — user request), set up exactly like solo mode; the right screen shows the selected map's
+/// leaderboard, as in Solo (D-075: BeatLeader / ScoreSaber when installed). The game's back arrow next to the title
 /// is the only way out (user preference, like other game menus).
 /// Levels started from here return to this flow, because the menu scene stays loaded under gameplay.
 /// </summary>
 internal class SkillProgressionFlowCoordinator : FlowCoordinator
 {
     [Inject] private readonly TrainingViewController _trainingViewController = null!;
-    [Inject] private readonly PlatformsViewController _platformsViewController = null!;
+    [Inject] private readonly MapSelection _selection = null!;
     [Inject] private readonly ExploreViewController _exploreViewController = null!;
     [Inject] private readonly AchievementsViewController _achievementsViewController = null!;
     [Inject] private readonly PlaySession _session = null!;
@@ -47,7 +48,7 @@ internal class SkillProgressionFlowCoordinator : FlowCoordinator
                 showModifiers: true, showEnvironmentOverrideSettings: true, showColorSchemesSettings: true,
                 showMultiplayer: false, PlayerSettingsPanelController.PlayerSettingsPanelLayout.Singleplayer);
             ProvideInitialViewControllers(_trainingViewController, leftScreenViewController: _gameplaySetupViewController,
-                rightScreenViewController: _platformsViewController);
+                rightScreenViewController: _selection.Leaderboard);
         }
     }
 
@@ -67,6 +68,7 @@ internal class SkillProgressionFlowCoordinator : FlowCoordinator
             return;
         }
         solo.Setup(new LevelSelectionFlowCoordinator.State(category, pack, in key, level));
+        _selection.StopPreview();
         _parentFlowCoordinator.DismissFlowCoordinator(this, immediately: true,
             finishedCallback: () => GameObject.Find("SoloButton")?.GetComponent<NoTransitionsButton>()?.onClick.Invoke());
     }
@@ -86,6 +88,7 @@ internal class SkillProgressionFlowCoordinator : FlowCoordinator
             SetTitle(Title);
             return;
         }
+        _selection.StopPreview();
         _parentFlowCoordinator.DismissFlowCoordinator(this);
     }
 }

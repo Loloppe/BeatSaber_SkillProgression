@@ -16,7 +16,8 @@ internal class MenuInstaller : Installer
         Container.BindInterfacesTo<ToImprovePatches>().AsSingle();
         // "To Solo" (D-057): one map handed to the Solo menu, recorded as plugin plays, back arrow returns to the plugin.
         Container.BindInterfacesAndSelfTo<ToSoloHandoff>().AsSingle();
-        Container.Bind<PlatformsViewController>().FromNewComponentAsViewController().AsSingle();
+        // Selected map: leaderboard on the right screen + song preview (D-075).
+        Container.BindInterfacesAndSelfTo<MapSelection>().AsSingle();
         Container.Bind<TrainingViewController>().FromNewComponentAsViewController().AsSingle();
         Container.Bind<ExploreViewController>().FromNewComponentAsViewController().AsSingle();
         Container.Bind<AchievementsViewController>().FromNewComponentAsViewController().AsSingle();

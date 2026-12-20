@@ -28,7 +28,7 @@ internal class TrainingViewController : ViewController
     [Inject] private readonly LevelLauncher _launcher = null!;
     [Inject] private readonly MapDownloader _downloader = null!;
     [InjectOptional] private readonly IPlatformUserModel? _platformUserModel = null;
-    [Inject] private readonly PlatformsViewController _platforms = null!;
+    [Inject] private readonly MapSelection _selection = null!;
     [Inject] private readonly ToSoloHandoff _handoff = null!;
     private LiveRowData? _liveData;
     private LiveRowData _live => _liveData ??= new LiveRowData(_service);
@@ -63,6 +63,7 @@ internal class TrainingViewController : ViewController
                 OnPoolChanged = ChangePool,
                 OnUploadedSinceChanged = ChangeUploadedSince,
                 OnUnplayedOnlyChanged = ChangeUnplayedOnly,
+                OnSelect = row => _selection.Select(row.Map, preview: true),
                 OnPlay = row => Play(row, toSolo: false),
                 OnToSolo = row => Play(row, toSolo: true),
                 OnSkip = Skip,
@@ -74,6 +75,7 @@ internal class TrainingViewController : ViewController
             };
             _view.Use(transform);
             _view.WithRectExpand();
+            _selection.Changed += MarkSelected;
         }
 
         if (addedToHierarchy) _ = LoadAsync();
@@ -94,7 +96,6 @@ internal class TrainingViewController : ViewController
                 return;
             }
 
-            _ = LoadPlatformsAsync(_playerId!);
             if (_service.State.StartMode == StartMode.Unset)
             {
                 _view.Screen.Value = TrainingScreen.ChooseStart;
@@ -111,12 +112,6 @@ internal class TrainingViewController : ViewController
                 ? $"Model file missing: {_service.ModelPath}"
                 : "Something went wrong while loading. See the log for details.");
         }
-    }
-
-    private async Task LoadPlatformsAsync(string playerId)
-    {
-        try { _platforms.Show(await _service.GetPlatformStatsAsync(playerId)); }
-        catch (Exception e) { Plugin.Log.Warn($"Platform stats failed: {e.Message}"); }
     }
 
     private async Task RefreshAsync(bool sync, bool showImport = false)
@@ -156,7 +151,6 @@ internal class TrainingViewController : ViewController
     {
         if (_view == null) return;
         _view.Screen.Value = TrainingScreen.Training;
-        _platforms.ShowStyleMix(s, _service.State.MapPool);
         if (AccSaberTracks.IsTrack(s.FocusPath)) _view.TrackFocus.Value = s.FocusPath;
         else _view.Focus.Value = ScoreSaberStyles.Style(s.FocusPath);
         _view.Pool.Value = _service.State.MapPool;
@@ -179,6 +173,7 @@ internal class TrainingViewController : ViewController
             _view.StepsNote.Value = Format.StepsNote(s.FocusPath, s.Focus?.State, s.Steps);
         }
         _view.NextUp.Value = Rows(s);
+        _selection.Offer(s.NextUp.Select(n => n.Recommendation.Map).ToList());
         _live.Load(s.NextUp.Select(n => n.Recommendation.Map), () => RefreshRows(keepDownloading: true));
         if (s.NoScoreSaberScores)
             _view.Status.Value = "No ScoreSaber scores found - starting from easier maps.";
@@ -219,23 +214,37 @@ internal class TrainingViewController : ViewController
 
     private void RequestResetSkips()
     {
-        if (_view == null) return;
-        var count = _service.SkippedCount;
+        if (_view == null || _snapshot is not { } s) return;
+        // Only the ranked system + style shown (D-074).
+        var focus = s.FocusPath;
+        var count = _service.SkippedCount(focus);
+        var where = SkipScopeName(focus);
         if (count == 0)
         {
-            _view.Status.Value = "You haven't skipped any maps.";
+            _view.Status.Value = $"You haven't skipped any maps in {where}.";
             return;
         }
         _view.ConfirmText.Value = count == 1
-            ? "Bring back the map you skipped? It can be recommended again like any other map."
-            : $"Bring back the {count} maps you skipped? They can be recommended again like any other map.";
-        _pendingConfirm = ResetSkips;
+            ? $"Bring back the map you skipped in {where}? It can be recommended again like any other map."
+            : $"Bring back the {count} maps you skipped in {where}? They can be recommended again like any other map.";
+        _pendingConfirm = () => ResetSkips(focus);
         _view.Screen.Value = TrainingScreen.Confirm;
     }
 
-    private async void ResetSkips()
+    /// <summary>"Midspeed (Any ranked)", "Speed (ScoreSaber)", "True Acc (AccSaber)".</summary>
+    private string SkipScopeName(string focusPath)
     {
-        _service.ResetSkips();
+        var pool = _service.State.MapPool switch
+        {
+            Core.Model.MapPool.AnyRanked => "Any ranked",
+            var p => p.ToString(),
+        };
+        return $"{ScoreSaberStyles.Style(focusPath)} ({pool})";
+    }
+
+    private async void ResetSkips(string focusPath)
+    {
+        _service.ResetSkips(focusPath);
         try { await RefreshAsync(sync: false); }
         catch (Exception e) { Plugin.Log.Error(e); }
         if (_view != null && _snapshot?.NextUp.Count > 0) _view.Status.Value = "Skipped maps can be recommended again.";
@@ -280,7 +289,8 @@ internal class TrainingViewController : ViewController
 
     private async void Skip(MapRow row)
     {
-        _service.Skip(row.Map);
+        if (_snapshot == null) return;
+        _service.Skip(row.Map, _snapshot.FocusPath);
         try { await RefreshAsync(sync: false); }
         catch (Exception e) { Plugin.Log.Error(e); }
     }
@@ -346,7 +356,14 @@ internal class TrainingViewController : ViewController
     {
         var pool = MapPools.Effective(_service.State.MapPool, s.FocusPath);
         return s.NextUp.Select(n => Format.Row(s.FocusPath, n, MapDownloader.IsDownloaded(n.Recommendation.Map.Hash),
-            _live.Context(n.Recommendation.Map, pool))).ToList();
+            _live.Context(n.Recommendation.Map, pool)) with { Selected = n.Recommendation.Map.Equals(_selection.Current) }).ToList();
+    }
+
+    /// <summary>The selected map changed (D-075): re-highlight the rows.</summary>
+    private void MarkSelected()
+    {
+        if (_view == null) return;
+        _view.NextUp.Value = _view.NextUp.Value.Select(r => r with { Selected = r.Map.Equals(_selection.Current) }).ToList();
     }
 
     private async void OnLevelFinished(NextUpItem item, PlayRecord? record, bool calibrating)

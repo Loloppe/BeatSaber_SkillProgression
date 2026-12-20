@@ -87,6 +87,20 @@ v2research\`.
 - AudioTimeSyncController "audio should be playing" (vanilla log, ~5 frames, songTime 0) on the first start from our
   flow, not on restarts; the song plays normally. Likely the audio clip isn't preloaded (we skip the level preview).
   Not confirmed against a Solo start yet.
+- **Leaderboard in our flow (D-075, from local mod sources, 2026-12-20):** BeatLeader (`BeatLeaderCustomLeaderboard`) and
+  ScoreSaber 3.4.x (`pc-mod` LeaderboardCore adapter) both register with LeaderboardCore 1.6.0, which hangs its tabs and
+  panels on the game's `PlatformLeaderboardViewController` (menu container) and follows its `SetData(in BeatmapKey)` via
+  an Affinity patch, wherever that view is shown (LeaderboardCore's own multiplayer manager just calls `SetData` and
+  `SetRightScreenViewController`). Vanilla `SetData` only refreshes when activated (1.46 decompile), so it can be called
+  before the view is on screen. Default `CustomLeaderboard.ShowForLevel` needs a `custom_level_` id. BL's leaderboard
+  header / replay navigator is built with `SoloFreePlayFlowCoordinator` (`ReplayerViewNavigatorWrapper`): untested from our flow.
+- **Song preview (1.40.8, compiles):** `AudioClipAsyncLoader` (MediaLoader.dll) `LoadPreview(level)` / `UnloadPreview(level)`,
+  `PerceivedLoudnessPerLevelModel.GetLoudnessCorrectionByLevelId`, `SongPreviewPlayer.CrossfadeTo(clip, loudness, start,
+  duration, onFadeOut)` / `CrossfadeToDefault()` / `activeAudioClip`: same sequence as the game's
+  `LevelCollectionViewController.SongPlayerCrossfadeToLevelAsync`. Not installed: BeatSaver `versions[].previewURL`
+  (`https://cfcdn.beatsaver.com/{hash}.mp3`, audio/mpeg, checked 2026-12-20; `r2cdn` 404s for previews) through
+  `UnityWebRequestMultimedia.GetAudioClip(url, AudioType.MPEG)` (references UnityEngine.UnityWebRequestModule /
+  UnityWebRequestAudioModule / AudioModule), volume -5 like BetterSongSearch.
 - Hiding: presenting our FlowCoordinator with null side screens hides the main menu, BSML mods panel, BL noticeboard.
   Third-party FloatingScreens are not covered (opt-in hiding, fragile). Settings-triggered game restart drops our flow.
 - Download: BeatSaver CDN zip → CustomLevels → `SongCore.Loader.Instance.RefreshSongs(false)` → wait for event →

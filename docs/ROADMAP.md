@@ -229,3 +229,12 @@ Outstanding / known gaps:
   Curated shows the BeatLeader mix); before, it only changed in Training. Plugin copied. In-game test OK (user).
   Test zip in data/release updated (Release build of the plugin only; model and bundled mods unchanged), previous one
   kept as .2026-12-03-1800.zip.
+- 2026-12-20: Right screen = the selected map's leaderboard (D-075; BeatLeader / ScoreSaber via LeaderboardCore, like
+  Solo), replacing the style mix + platforms panel; clicking a row in Training / Explore selects it (highlight) and plays
+  its song preview (BeatSaver's preview when not installed). "Reset skips" now only brings back the skips of the ranked
+  system + style shown (D-074; skips record their scope in state.json, older untagged skips come back with any reset).
+  179 + 36 tests, anchors 11/11, plugin copied. **Awaiting in-game test** (leaderboard appears and follows clicks in
+  Training and Explore, with BL and SS tabs; leaderboard of a map not downloaded; BeatLeader replay buttons from our flow
+  (its navigator is built on Solo's flow coordinator); preview of installed and not-installed maps, stops on back / To
+  Solo, plays again after a level; row highlight with hover; reset skips text names the scope and only resets it).
+  Open: remove the now-unused platform stats / style mix data code?

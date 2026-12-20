@@ -74,6 +74,12 @@ namespace SkillProgression.Data.State
         public bool UnplayedOnly { get; set; }
         /// <summary>Skipped recommendations as "HASH/Characteristic/Difficulty" (D-029).</summary>
         public List<string> Skipped { get; set; } = new List<string>();
+        /// <summary>
+        /// Where each skip was made (D-074): map ("HASH/Characteristic/Difficulty") → scopes "Pool/Style" (see
+        /// <see cref="SkipScope"/>). Skips made before D-074 have no entry. A skip still applies everywhere; the scope only
+        /// decides which "Reset skips" brings it back.
+        /// </summary>
+        public Dictionary<string, List<string>> SkippedIn { get; set; } = new Dictionary<string, List<string>>();
         /// <summary>Fresh-start calibration per path (D-040); cleared when the start mode changes.</summary>
         public Dictionary<string, CalibrationState> Calibrations { get; set; } = new Dictionary<string, CalibrationState>();
         /// <summary>Solo "To improve" tab source (D-049); null until set from Explore.</summary>
@@ -99,11 +105,40 @@ namespace SkillProgression.Data.State
 
         public ISet<MapKey> SkippedKeys() => new HashSet<MapKey>(Skipped.Select(Parse).Where(k => k.HasValue).Select(k => k!.Value));
 
-        public void Skip(MapKey map)
+        /// <summary>The ranked system + style a skip belongs to (D-074), e.g. "BeatLeader/Midspeed", "ScoreSaber/SS Speed".</summary>
+        public static string SkipScope(MapPool pool, string style) => $"{pool}/{style}";
+
+        public void Skip(MapKey map, string? scope = null)
         {
             var s = map.ToString();
             if (!Skipped.Contains(s)) Skipped.Add(s);
+            if (scope == null) return;
+            if (!SkippedIn.TryGetValue(s, out var scopes)) SkippedIn[s] = scopes = new List<string>();
+            if (!scopes.Contains(scope)) scopes.Add(scope);
         }
+
+        /// <summary>Skips "Reset skips" would bring back in this scope: those made there, and untagged ones from before D-074.</summary>
+        public int SkippedCount(string scope) => Skipped.Count(s => InScope(s, scope));
+
+        /// <summary>
+        /// Brings back the skips made in this scope (D-074) and the untagged older ones. A map also skipped in another
+        /// scope only loses this scope and stays skipped.
+        /// </summary>
+        public void ResetSkips(string scope)
+        {
+            foreach (var s in Skipped.Where(s => InScope(s, scope)).ToList())
+            {
+                if (SkippedIn.TryGetValue(s, out var scopes))
+                {
+                    scopes.Remove(scope);
+                    if (scopes.Count > 0) continue;
+                    SkippedIn.Remove(s);
+                }
+                Skipped.Remove(s);
+            }
+        }
+
+        private bool InScope(string skipped, string scope) => !SkippedIn.TryGetValue(skipped, out var scopes) || scopes.Contains(scope);
 
         private static MapKey? Parse(string s)
         {
