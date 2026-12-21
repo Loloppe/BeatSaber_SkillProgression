@@ -238,3 +238,5 @@ Outstanding / known gaps:
   (its navigator is built on Solo's flow coordinator); preview of installed and not-installed maps, stops on back / To
   Solo, plays again after a level; row highlight with hover; reset skips text names the scope and only resets it).
   Open: remove the now-unused platform stats / style mix data code?
+- 2026-12-20: Full combo accuracy in the result line after a clear, "94.21% (FC 95.80%)" (D-076). **Awaiting in-game
+  test** (clear with misses shows it, full combo doesn't, restart starts it afresh, line fits the screen).

@@ -743,6 +743,13 @@ Format: ID — date — decision — rationale. Open questions listed below with
   `Format.StyleMixLines` / `AccSaberTrackLines`, `TrainingSnapshot.ScoreSaberStyleMix`) is now unused and kept pending
   the user's call. Claude choices: click = select + preview (hover still opens the card); auto-select the first row
   without a preview (an empty leaderboard otherwise); maps not installed get a leaderboard key built from the hash.
+- **D-076 — 2026-12-20 — Full combo accuracy after a map (player request).** The result line of a clear (Training,
+  calibration, Explore) shows "94.21% (FC 95.80%)"; nothing extra on a full combo. FC accuracy = the good cuts' scores
+  over their maximum, weighted by the full combo multiplier: misses, bad cuts, bombs and walls are left out, as if the
+  missed notes had been cut like the rest (same definition as the FCPercentage mod, whose results text our flow doesn't
+  show). Claude choices, to review: this definition, the placement, and none on fails / quits / soft fails. Stored in the
+  play log (`FullComboAccuracy`, null in older records), display only: never a score, evidence or a reached target. Solo
+  plays outside "To Solo" are not tracked.
 
 ## Domain knowledge from the user (authoritative)
 - **AccSaber** is purely accuracy, on easier maps — roughly 0–5★ BL equivalent. "True/Standard/Tech acc" are

@@ -158,6 +158,7 @@ internal class LevelLauncher
             BadCuts = results.badCutsCount,
             MaxCombo = results.maxCombo,
             FullCombo = results.fullCombo,
+            FullComboAccuracy = session.FullCombo.Value,
             Modifiers = ModifierCodes(results.gameplayModifiers),
             EndSongTime = results.endSongTime,
             SongDuration = setup.beatmapLevel.songDuration,

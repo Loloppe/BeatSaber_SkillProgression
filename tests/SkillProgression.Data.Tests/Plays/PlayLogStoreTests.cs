@@ -62,7 +62,7 @@ public sealed class PlayLogStoreTests : IDisposable
     public void Soft_fail_and_pauses_round_trip_and_version_1_records_still_load()
     {
         var store = new PlayLogStore(LogPath);
-        store.Append(new PlayRecord { Hash = "A", Outcome = PlayOutcome.Cleared, SoftFailed = true, SoftFailSongTime = 61.5, Pauses = 2 });
+        store.Append(new PlayRecord { Hash = "A", Outcome = PlayOutcome.Cleared, SoftFailed = true, SoftFailSongTime = 61.5, Pauses = 2, FullComboAccuracy = 0.958 });
         File.AppendAllText(LogPath, "{\"Version\":1,\"Hash\":\"B\",\"Outcome\":\"Cleared\",\"Accuracy\":0.9}\n");
 
         var all = store.ReadAll(out var skipped);
@@ -70,6 +70,8 @@ public sealed class PlayLogStoreTests : IDisposable
         Assert.True(all[0].SoftFailed);
         Assert.Equal(61.5, all[0].SoftFailSongTime);
         Assert.Equal(2, all[0].Pauses);
+        Assert.Equal(0.958, all[0].FullComboAccuracy);
+        Assert.Null(all[1].FullComboAccuracy);
         Assert.Equal(2, all[0].Version);
         Assert.False(all[1].SoftFailed);
         Assert.Equal(0, all[1].Pauses);

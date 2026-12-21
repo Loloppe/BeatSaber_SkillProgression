@@ -1,4 +1,5 @@
 using SkillProgression.Core.Maps;
+using SkillProgression.Core.Scoring;
 
 namespace SkillProgression.Plugin.Gameplay;
 
@@ -6,8 +7,8 @@ namespace SkillProgression.Plugin.Gameplay;
 internal sealed record SoloHandoff(MapKey Map, double? TargetAccuracy);
 
 /// <summary>
-/// What happened during the current plugin-started play that the level results don't tell: a No Fail soft fail and the
-/// pause count. Written by <see cref="GameplayTracker"/> in the game scene, read by <see cref="LevelLauncher"/> (or, for
+/// What happened during the current plugin-started play that the level results don't tell: a No Fail soft fail, the
+/// pause count and the full combo accuracy. Written by <see cref="GameplayTracker"/> in the game scene, read by <see cref="LevelLauncher"/> (or, for
 /// "To Solo" plays, by the Solo handoff's recorder).
 /// </summary>
 internal class PlaySession
@@ -20,6 +21,7 @@ internal class PlaySession
     public bool FromSolo { get; private set; }
     public double? SoftFailSongTime { get; set; }
     public int Pauses { get; set; }
+    public FullComboAccuracy FullCombo { get; private set; } = new();
 
     /// <summary>
     /// Any play, tracked or not: energy reached 0 with No Fail in the current (or last) game scene. Lets Solo tab clears
@@ -46,6 +48,7 @@ internal class PlaySession
     {
         SoftFailSongTime = null;
         Pauses = 0;
+        FullCombo = new FullComboAccuracy();
     }
 
     public void End() => Active = false;
