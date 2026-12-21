@@ -41,6 +41,9 @@ namespace SkillProgression.Core.Plays
         public int BadCuts { get; init; }
         public int MaxCombo { get; init; }
         public bool FullCombo { get; init; }
+        /// <summary>Accuracy the play would have had without misses, bad cuts, bombs and walls
+        /// (<see cref="Scoring.FullComboAccuracy"/>, D-076). Display only, never evidence; null in older records.</summary>
+        public double? FullComboAccuracy { get; init; }
 
         /// <summary>BeatLeader-style modifier codes, e.g. "FS", "NF".</summary>
         public IReadOnlyList<string> Modifiers { get; init; } = Array.Empty<string>();

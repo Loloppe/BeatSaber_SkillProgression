@@ -235,13 +235,17 @@ internal static class Format
         return r.Widened ? $"Few maps here - range widened to {range}" : $"Range {range}";
     }
 
+    /// <summary>"94.21% (FC 95.80%)" (D-076): the full combo accuracy only when the play wasn't one.</summary>
+    private static string Accuracy(PlayRecord record) => !record.FullCombo && record.FullComboAccuracy is double fc
+        ? $"{record.Accuracy:P2} (FC {fc:P2})" : $"{record.Accuracy:P2}";
+
     public static string ExploreResult(ExploreItem item, PlayRecord? record)
     {
         if (record == null) return "Back from the level.";
         if (record.Outcome == PlayOutcome.Failed || record.SoftFailed) return "Failed - maybe try an easier list.";
         if (record.Outcome != PlayOutcome.Cleared) return "Back from the level.";
         var vsBest = item.CurrentAccuracy is double c && record.Accuracy > c ? $" - new best (+{record.Accuracy - c:P1})" : "";
-        return $"{record.Accuracy:P2} - expected {item.ExpectedAccuracy:P1}{vsBest}";
+        return $"{Accuracy(record)} - expected {item.ExpectedAccuracy:P1}{vsBest}";
     }
 
     /// <summary>
@@ -277,8 +281,8 @@ internal static class Format
         if (record.Outcome == PlayOutcome.Failed || record.SoftFailed) return "Failed - it stays in your list (3 misses move it down).";
         var delta = record.Accuracy - item.TargetAccuracy;
         return delta >= 0
-            ? $"{record.Accuracy:P2} - target {item.TargetAccuracy:P2} reached ✓"
-            : $"{record.Accuracy:P2} - target {item.TargetAccuracy:P2} ({delta:+0.00%;-0.00%}). Try again or skip.";
+            ? $"{Accuracy(record)} - target {item.TargetAccuracy:P2} reached ✓"
+            : $"{Accuracy(record)} - target {item.TargetAccuracy:P2} ({delta:+0.00%;-0.00%}). Try again or skip.";
     }
 
     /// <summary>Result of a calibration map (D-040): the first clear or fail counts and the map is replaced, so no retry.</summary>
@@ -289,8 +293,8 @@ internal static class Format
         if (record.Outcome == PlayOutcome.Failed || record.SoftFailed) return "Failed - counted, calibration steps down to easier maps.";
         var delta = record.Accuracy - item.TargetAccuracy;
         return delta >= 0
-            ? $"{record.Accuracy:P2} - target {item.TargetAccuracy:P2} reached ✓ - calibration steps up."
-            : $"{record.Accuracy:P2} - target {item.TargetAccuracy:P2} ({delta:+0.00%;-0.00%}) - counted, calibration steps down.";
+            ? $"{Accuracy(record)} - target {item.TargetAccuracy:P2} reached ✓ - calibration steps up."
+            : $"{Accuracy(record)} - target {item.TargetAccuracy:P2} ({delta:+0.00%;-0.00%}) - counted, calibration steps down.";
     }
 
     /// <summary>User format: [E] Easy, [N] Normal, [H] Hard, [Ex] Expert, [Ex+] Expert+.</summary>
