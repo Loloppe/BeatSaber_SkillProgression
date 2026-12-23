@@ -43,12 +43,12 @@ internal sealed class MapSelection : IDisposable
     public PlatformLeaderboardViewController Leaderboard => _leaderboard;
 
     /// <summary>
-    /// The leaderboard got a map (<c>SetData</c>): it can go on the right screen. Shown before that, BeatLeader reads an
-    /// empty key and throws (1.47.0 crash on opening the plugin).
+    /// The leaderboard got an installed map (<c>SetData</c>): it can go on the right screen. Shown before that,
+    /// BeatLeader reads an empty key and throws (crash on opening the plugin, seen on 1.47.0 and 1.44.1).
     /// </summary>
     public event Action? LeaderboardReady;
 
-    /// <summary>The leaderboard has the selected map's key.</summary>
+    /// <summary>The leaderboard has been given an installed map (BeatLeader has a key).</summary>
     public bool HasLeaderboard { get; private set; }
 
     /// <summary>
@@ -108,7 +108,9 @@ internal sealed class MapSelection : IDisposable
             _leaderboard.SetData(key);
             // BeatmapScanner (if installed) analyses the difficulty like a Solo selection; it needs the map's files.
             if (level != null) _scanner.Analyze(level, key);
-            if (!HasLeaderboard)
+            // BeatLeader ignores maps that aren't installed (LeaderboardManager.OnLeaderboardSet needs the level) and
+            // keeps an empty key: shown then, it throws on it (seen on 1.44.1 after a fresh start, first map not downloaded).
+            if (!HasLeaderboard && level != null)
             {
                 HasLeaderboard = true;
                 LeaderboardReady?.Invoke();
