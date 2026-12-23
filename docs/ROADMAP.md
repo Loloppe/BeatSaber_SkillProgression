@@ -240,3 +240,16 @@ Outstanding / known gaps:
   Open: remove the now-unused platform stats / style mix data code?
 - 2026-12-20: Full combo accuracy in the result line after a clear, "94.21% (FC 95.80%)" (D-076). **Awaiting in-game
   test** (clear with misses shows it, full combo doesn't, restart starts it afresh, line fits the screen).
+  Test zips in data/release for 1.40.0-1.40.8 (main) and 1.46.0-1.47.0 (branch 1.46.0): Release builds with this
+  feature plus the bundled BeatLeader / Reactive v2 (unchanged), previous ones kept with a date in the name.
+- 2026-12-23: Branch `1.44.1` (from main): plugin builds for Beat Saber 1.44.1 (BSIPA 4.3.8, SiraUtil 3.3.1, BSML 1.14.1,
+  SongCore 3.16.0). Changes vs 1.40.8: `StartStandardLevel` takes `ref key` + `GameplayAdditionalInformation` (no beatmap
+  color scheme argument, as the game's own Solo start), account id from `OculusStudios.Platform.Core.IPlatform` (no
+  `IPlatformUserModel`), To improve icon decoded with `ImageConversion.LoadImage` (BSML dropped `LoadSpriteRaw`).
+  BeatmapKey / BeatmapCharacteristicSO / results / Affinity patch targets are unchanged from 1.40.8 (checked against the
+  1.44.1 DLLs). Build: `-p:BeatSaberDir=<modpack>/.build/GameRefs-1.44.1` (1.44.1 Managed/Libs/Plugins + the 1.44.1
+  Reactive v2 build + LeaderboardCore). BeatLeader 0.10.0+modpack.1, ModifiersCore and Reactive v2 ported to 1.44.1 on
+  `1.44.1` branches of the BeatSaber-Latest-Modpack forks (uncommitted): BeatLeader = modpack minus the 1.46 port commit
+  c391bd05 (back to the 1.42-era APIs, which 1.44.1 still has, and the Unity 6000.0 asset bundle); Reactive back to net48;
+  ModifiersCore only the gameVersion. The modpack static checker finds no broken Harmony / Affinity / reflection target in
+  the four plugins against 1.44.1. Test zip: data/release/SkillProgression-1.0.0-test-bs1.44.1.zip. **Not yet run in-game.**

@@ -65,19 +65,18 @@ internal class LevelLauncher
         _session.Begin(_gameplaySetup.gameplayModifiers.noFailOn0Energy);
         _menuTransitionsHelper.StartStandardLevel(
             gameMode: "Solo",
-            beatmapKey: key,
+            beatmapKey: ref key,
             beatmapLevel: level,
             overrideEnvironmentSettings: _gameplaySetup.environmentOverrideSettings,
             playerOverrideColorScheme: colorSchemes.GetOverrideColorScheme(),
             playerOverrideLightshowColors: colorSchemes.ShouldOverrideLightshowColors(),
-            beatmapOverrideColorScheme: level.GetColorScheme(key.beatmapCharacteristic, key.difficulty),
             gameplayModifiers: _gameplaySetup.gameplayModifiers,
             playerSpecificSettings: _gameplaySetup.playerSettings,
             practiceSettings: null,
             environmentsListModel: _environmentsListModel,
-            backButtonText: "Skill Progression",
-            useTestNoteCutSoundEffects: false,
-            startPaused: false,
+            // 1.44: back button text etc. moved into GameplayAdditionalInformation; the beatmap's own color scheme is
+            // no longer passed (the game reads it from the level itself).
+            gameplayAdditionalInformation: new GameplayAdditionalInformation(backButtonText: "Skill Progression"),
             beforeSceneSwitchToGameplayCallback: null,
             afterSceneSwitchToGameplayCallback: null,
             levelFinishedCallback: HandleLevelFinished,

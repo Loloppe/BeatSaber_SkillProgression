@@ -108,6 +108,9 @@ internal sealed class ToImproveTab : IInitializable
         if (stream == null) throw new InvalidOperationException("Embedded icon to-improve.png is missing.");
         var bytes = new byte[stream.Length];
         _ = stream.Read(bytes, 0, bytes.Length);
-        return Utilities.LoadSpriteRaw(bytes, 100f);
+        // BSML 1.14 (BS 1.44) dropped LoadSpriteRaw: decode with Unity, then BSML's sprite helper.
+        var texture = new Texture2D(2, 2);
+        if (!texture.LoadImage(bytes)) throw new InvalidOperationException("Embedded icon to-improve.png could not be decoded.");
+        return Utilities.LoadSpriteFromTexture(texture, 100f);
     }
 }
