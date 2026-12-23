@@ -252,4 +252,10 @@ Outstanding / known gaps:
   `1.44.1` branches of the BeatSaber-Latest-Modpack forks (uncommitted): BeatLeader = modpack minus the 1.46 port commit
   c391bd05 (back to the 1.42-era APIs, which 1.44.1 still has, and the Unity 6000.0 asset bundle); Reactive back to net48;
   ModifiersCore only the gameVersion. The modpack static checker finds no broken Harmony / Affinity / reflection target in
-  the four plugins against 1.44.1. Test zip: data/release/SkillProgression-1.0.0-test-bs1.44.1.zip. **Not yet run in-game.**
+  the four plugins against 1.44.1. Test zip: data/release/SkillProgression-1.0.0-test-bs1.44.1.zip. Runs in-game (user).
+  Fix (all versions): "Start fresh" (and changing the start mode) left the question on screen while syncing, because
+  the sync status line is on the hidden Training screen; now shows the loading screen. The start-mode choice is logged.
+  Confirmed in-game: Start fresh now shows "Syncing with BeatLeader".
+  Fix (all versions): BeatLeader crashed (NullReferenceException in NetworkingUtils.BeatmapKeyToUrlParams) when the
+  first map selected after opening the plugin wasn't installed: BeatLeader ignores keys of maps that aren't loaded, so
+  the right-screen leaderboard now waits for an installed map (MapSelection.LeaderboardReady). **Awaiting in-game test.**
