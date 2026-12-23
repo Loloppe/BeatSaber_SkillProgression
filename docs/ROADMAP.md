@@ -240,3 +240,8 @@ Outstanding / known gaps:
   Open: remove the now-unused platform stats / style mix data code?
 - 2026-12-20: Full combo accuracy in the result line after a clear, "94.21% (FC 95.80%)" (D-076). **Awaiting in-game
   test** (clear with misses shows it, full combo doesn't, restart starts it afresh, line fits the screen).
+- 2026-12-23: Fixes found on the 1.44.1 branch, applied to main, 1.46.0 and 1.44.1: BeatLeader crashed (NullReferenceException
+  in NetworkingUtils.BeatmapKeyToUrlParams) when the first map selected after opening the plugin wasn't installed (BeatLeader
+  ignores keys of maps that aren't loaded): the right-screen leaderboard now waits for an installed map. "Start fresh" and
+  changing the start mode now show the loading screen while syncing (the question stayed up before), and the start-mode
+  choice is logged. Test zips for the three versions updated. **Leaderboard fix awaiting in-game test.**

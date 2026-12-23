@@ -98,6 +98,7 @@ internal class TrainingViewController : ViewController
 
             if (_service.State.StartMode == StartMode.Unset)
             {
+                Plugin.Log.Info("No start mode yet: asking how to start.");
                 _view.Screen.Value = TrainingScreen.ChooseStart;
                 return;
             }
@@ -125,6 +126,13 @@ internal class TrainingViewController : ViewController
             _view.Message.Value = "Importing your BeatLeader and ScoreSaber scores";
             _view.ImportProgress.Value = 0f;
             _view.Importing.Value = true;
+        }
+        else if (sync && _view.Screen.Value != TrainingScreen.Training)
+        {
+            // From the first-run question or a confirmation (start fresh): the status line below is on the hidden
+            // Training screen, so show the loading screen instead of leaving the question up while it syncs.
+            _view.Screen.Value = TrainingScreen.Loading;
+            _view.Message.Value = "Syncing with BeatLeader";
         }
         else if (sync)
         {
@@ -196,8 +204,12 @@ internal class TrainingViewController : ViewController
 
     private async void ChooseStart(StartMode mode)
     {
-        _service.SetStartMode(mode, DateTime.UtcNow);
-        try { await RefreshAsync(sync: true, showImport: mode == StartMode.ImportBeatLeader && _service.NeedsFullImport); }
+        Plugin.Log.Info($"Start mode chosen: {mode}");
+        try
+        {
+            _service.SetStartMode(mode, DateTime.UtcNow);
+            await RefreshAsync(sync: true, showImport: mode == StartMode.ImportBeatLeader && _service.NeedsFullImport);
+        }
         catch (Exception e) { Plugin.Log.Error(e); ShowError("Loading failed. See the log for details."); }
     }
 
