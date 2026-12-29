@@ -28,6 +28,14 @@ internal class LevelLauncher
     private Action<PlayRecord?>? _onFinished;
     private MapKey _current;
     private double? _target;
+    // The last start, for the results screen's Restart button (its onFinished stays the caller's).
+    private Action<PlayRecord?>? _lastOnFinished;
+
+    /// <summary>
+    /// A level started here was cleared or failed (not quit): the flow shows the game's results screen, as Solo does
+    /// (player request 2026-12-29: the level-cleared tune and fireworks come with it).
+    /// </summary>
+    public event Action<LevelResults>? ResultsReady;
 
     public string Describe(MapKey map)
     {
@@ -39,7 +47,8 @@ internal class LevelLauncher
 
     /// <returns>An error message for the player, or null when the level is starting.</returns>
     /// <param name="targetAccuracy">Target shown for the play, kept in the play log (D-042).</param>
-    public string? Start(MapKey map, Action<PlayRecord?> onFinished, double? targetAccuracy = null)
+    /// <param name="beforeSceneSwitch">Called just before the game scene loads (the results screen's Restart dismisses itself).</param>
+    public string? Start(MapKey map, Action<PlayRecord?> onFinished, double? targetAccuracy = null, Action? beforeSceneSwitch = null)
     {
         var error = Resolve(map, out var level, out var key);
         if (error != null) return error;
@@ -49,6 +58,7 @@ internal class LevelLauncher
             return $"This map requires {string.Join(", ", missing)}, which {(missing.Count == 1 ? "is" : "are")} not installed.";
 
         _onFinished = onFinished;
+        _lastOnFinished = onFinished;
         _current = map;
         _target = targetAccuracy;
         // Current choices from the gameplay setup panel shown in our flow (as the game's solo flow does).
@@ -75,13 +85,17 @@ internal class LevelLauncher
             practiceSettings: null,
             environmentsListModel: _environmentsListModel,
             gameplayAdditionalInformation: new GameplayAdditionalInformation(backButtonText: "Skill Progression"),
-            beforeSceneSwitchToGameplayCallback: null,
+            beforeSceneSwitchToGameplayCallback: beforeSceneSwitch,
             afterSceneSwitchToGameplayCallback: null,
             levelFinishedCallback: HandleLevelFinished,
             levelRestartedCallback: null,
             beatmapLevelData: null);
         return null;
     }
+
+    /// <summary>The results screen's Restart: the last map again, same target, same caller callback.</summary>
+    public string? Restart(Action beforeSceneSwitch) =>
+        _lastOnFinished == null ? "Nothing to restart." : Start(_current, _lastOnFinished, _target, beforeSceneSwitch);
 
     /// <summary>The downloaded level and beatmap key of a map; an error message for the player when unavailable.</summary>
     public string? Resolve(MapKey map, out BeatmapLevel level, out BeatmapKey key)
@@ -111,6 +125,7 @@ internal class LevelLauncher
     private void HandleLevelFinished(StandardLevelScenesTransitionSetupData setup, LevelCompletionResults results)
     {
         PlayRecord? record = null;
+        var newHighScore = false;
         try
         {
             record = ToRecord(setup, results, _current, _target, _session);
@@ -118,7 +133,7 @@ internal class LevelLauncher
             if (record.Outcome == PlayOutcome.Restarted) _session.Begin(_session.NoFail);
             else _session.End();
             _playLog.Append(record);
-            UpdateLocalStats(setup, results);
+            newHighScore = UpdateLocalStats(setup, results);
         }
         catch (Exception e)
         {
@@ -128,6 +143,13 @@ internal class LevelLauncher
         var callback = _onFinished;
         _onFinished = null;
         callback?.Invoke(record);
+
+        // Solo shows results only for a clear or a fail (SinglePlayerLevelSelectionFlowCoordinator.HandleBasicLevelCompletionResults).
+        if (results.levelEndStateType is LevelCompletionResults.LevelEndStateType.Cleared or LevelCompletionResults.LevelEndStateType.Failed)
+        {
+            try { ResultsReady?.Invoke(new LevelResults(results, setup.transformedBeatmapData, setup.beatmapKey, setup.beatmapLevel, newHighScore)); }
+            catch (Exception e) { Plugin.Log.Error($"Failed to show the results screen: {e}"); }
+        }
     }
 
     /// <summary>A play log record (D-011) for a finished play of <paramref name="map"/>, tracked by <paramref name="session"/>.</summary>
@@ -170,23 +192,27 @@ internal class LevelLauncher
     }
 
     /// <summary>Same local stats update as SoloFreePlayFlowCoordinator (1.40.8), which we bypass.</summary>
-    private void UpdateLocalStats(StandardLevelScenesTransitionSetupData setup, LevelCompletionResults results)
+    /// <returns>A new local high score, as Solo decides it (the results screen's tune and fireworks).</returns>
+    private bool UpdateLocalStats(StandardLevelScenesTransitionSetupData setup, LevelCompletionResults results)
     {
-        if (setup.practiceSettings != null) return;
-        if (results is SiraLevelCompletionResults sira && !sira.ShouldSubmitScores) return;
+        if (setup.practiceSettings != null) return false;
+        if (results is SiraLevelCompletionResults sira && !sira.ShouldSubmitScores) return false;
 
         var playerData = _playerDataModel.playerData;
         var key = setup.beatmapKey;
         var cleared = results.levelEndStateType == LevelCompletionResults.LevelEndStateType.Cleared;
         var failed = results.levelEndStateType == LevelCompletionResults.LevelEndStateType.Failed;
+        var newHighScore = false;
         if (cleared || failed)
         {
             var stats = playerData.GetOrCreatePlayerLevelStatsData(in key);
+            newHighScore = stats.highScore < results.score.modified; // SoloFreePlayFlowCoordinator.IsNewHighScore, before ProcessScore
             LevelCompletionResultsHelper.ProcessScore(in key, playerData, stats, results, setup.transformedBeatmapData, _platformLeaderboardsModel);
         }
 
         playerData.playerAllOverallStatsData.UpdateSoloFreePlayOverallStatsData(results, key.difficulty);
         UnityAsyncHelper.InvokeSafe(_playerDataModel.SaveAsync);
+        return newHighScore;
     }
 
     internal static IReadOnlyList<string> ModifierCodes(GameplayModifiers m)
@@ -210,3 +236,7 @@ internal class LevelLauncher
         return codes;
     }
 }
+
+/// <summary>What the game's results screen needs (ResultsViewController.Init) for a level started by <see cref="LevelLauncher"/>.</summary>
+internal sealed record LevelResults(LevelCompletionResults Results, IReadonlyBeatmapData BeatmapData, BeatmapKey Key,
+    BeatmapLevel Level, bool NewHighScore);

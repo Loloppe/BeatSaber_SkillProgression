@@ -240,3 +240,9 @@ Outstanding / known gaps:
   Open: remove the now-unused platform stats / style mix data code?
 - 2026-12-20: Full combo accuracy in the result line after a clear, "94.21% (FC 95.80%)" (D-076). **Awaiting in-game
   test** (clear with misses shows it, full combo doesn't, restart starts it afresh, line fits the screen).
+- 2026-12-29: Two player requests, from the 1.44.1 branch, applied to main, 1.46.0 and 1.44.1. Song length in the map
+  hover card, "3m 42s" (D-077). The game's results screen after a clear or fail started from the plugin (D-078):
+  level-cleared tune + fireworks on a new local high score, cleared / failed lights, Continue / Restart, as in Solo.
+  The plugin now references the game's `MenuLightPreset.dll` (present on 1.40.8, 1.44.1 and 1.47.0). In-game test on
+  1.44.1 OK (user), except a clear with a new high score (tune + fireworks), not tested yet. Test zips for the three
+  versions rebuilt (plugin only; bundled mods and model unchanged), previous ones kept with a date in the name.
