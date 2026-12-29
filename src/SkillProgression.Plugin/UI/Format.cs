@@ -159,6 +159,7 @@ internal static class Format
             njs > 0 ? $"{njs:0.#} NJS" : "",
             jd > 0 ? $"{jd:0.0} JD" : "",
             live?.Bpm > 0 ? $"{live.Bpm:0.#} BPM" : "",
+            m.Map?.Duration > 0 ? SongLength(m.Map.Duration) : "", // player request 2026-12-29
         }.Where(x => x.Length > 0));
 
         var values = live == null ? "Loading pp" : string.Join("\n", Enum.GetValues(typeof(ScorePlatform)).Cast<ScorePlatform>()
@@ -179,6 +180,13 @@ internal static class Format
         return new MapCard(Clip(name, 60), subtitle,
             stars > 0 ? $"{stars:F2}★" : "", pass > 0 ? $"Pass {pass:F2}" : "", acc > 0 ? $"Acc {acc:F2}" : "", tech > 0 ? $"Tech {tech:F2}" : "",
             stats, values, notes);
+    }
+
+    /// <summary>Song length as "3m 42s" (no ':' — the font renders it as a dot).</summary>
+    internal static string SongLength(double seconds)
+    {
+        var total = (int)Math.Round(seconds);
+        return total < 60 ? $"{total}s" : $"{total / 60}m {total % 60:00}s";
     }
 
     /// <summary>Longest mapper / song name in a row title; longer ones end in "…".</summary>

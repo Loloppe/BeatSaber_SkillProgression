@@ -245,3 +245,9 @@ Outstanding / known gaps:
   ignores keys of maps that aren't loaded): the right-screen leaderboard now waits for an installed map. "Start fresh" and
   changing the start mode now show the loading screen while syncing (the question stayed up before), and the start-mode
   choice is logged. Test zips for the three versions updated. **Leaderboard fix awaiting in-game test.**
+- 2026-12-29: Two player requests, from the 1.44.1 branch, applied to main, 1.46.0 and 1.44.1. Song length in the map
+  hover card, "3m 42s" (D-077). The game's results screen after a clear or fail started from the plugin (D-078):
+  level-cleared tune + fireworks on a new local high score, cleared / failed lights, Continue / Restart, as in Solo.
+  The plugin now references the game's `MenuLightPreset.dll` (present on 1.40.8, 1.44.1 and 1.47.0). In-game test on
+  1.44.1 OK (user), except a clear with a new high score (tune + fireworks), not tested yet. Test zips for the three
+  versions rebuilt (plugin only; bundled mods and model unchanged), previous ones kept with a date in the name.

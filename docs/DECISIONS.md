@@ -750,6 +750,18 @@ Format: ID — date — decision — rationale. Open questions listed below with
   show). Claude choices, to review: this definition, the placement, and none on fails / quits / soft fails. Stored in the
   play log (`FullComboAccuracy`, null in older records), display only: never a score, evidence or a reached target. Solo
   plays outside "To Solo" are not tracked.
+- **D-077 — 2026-12-29 — Song length in the hover card (player request).** The map hover card's stats line ends with the
+  song length from the model (`MapEntry.Duration`, every map has one), written "3m 42s" (the font renders ':' as a dot).
+  User chose the hover card over the row title (rows are clipped to one line).
+- **D-078 — 2026-12-29 — The game's results screen after plugin-started levels (player request: the level-cleared tune).**
+  The tune is played by the game's `ResultsViewController` (only on a clear with a new local high score, with fireworks),
+  which our flow skipped. User asked for the results screen "and everything that comes with it": after a clear or a fail
+  (not a quit, as Solo) our flow coordinator presents the game's `ResultsViewController` like `SoloFreePlayFlowCoordinator`
+  on 1.44.1: new high score = local `highScore < modifiedScore` before the stats update, cleared / failed menu lights
+  (presets read from Solo's flow coordinator), no side screens / title / back arrow while it shows; Continue restores
+  them (leaderboard refreshed), Restart starts the same map again with the same target and caller callback. The result
+  line is set underneath and appears on Continue. Claude choices: results subscribed only while our flow is open (as
+  Solo does, the view is shared); a Restart that can't start logs and continues.
 
 ## Domain knowledge from the user (authoritative)
 - **AccSaber** is purely accuracy, on easier maps — roughly 0–5★ BL equivalent. "True/Standard/Tech acc" are
