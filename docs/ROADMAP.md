@@ -259,3 +259,10 @@ Outstanding / known gaps:
   Fix (all versions): BeatLeader crashed (NullReferenceException in NetworkingUtils.BeatmapKeyToUrlParams) when the
   first map selected after opening the plugin wasn't installed: BeatLeader ignores keys of maps that aren't loaded, so
   the right-screen leaderboard now waits for an installed map (MapSelection.LeaderboardReady). **Awaiting in-game test.**
+- 2026-12-29: Two player requests. Song length in the map hover card, "3m 42s" (D-077). The game's results screen after
+  a clear or fail started from the plugin (D-078): level-cleared tune + fireworks on a new local high score, cleared /
+  failed lights, Continue / Restart, as in Solo. Plugin references the game's `MenuLightPreset.dll` (check it exists on
+  1.40.8 / 1.46 when porting to main and branch 1.46.0). Built against the 1.44.1 refs; 182 + 36 tests. Release build
+  installed in the 1.44.1 BSManager instance (previous plugin backed up in data/release/backup-1.44.1-plugin-2026-12-29).
+  In-game test on 1.44.1 OK (user, 2026-12-29), except a clear with a new high score (tune + fireworks), not tested
+  yet. Ported to main (1.40.8) and 1.46.0; test zips for the three versions rebuilt (plugin only).
